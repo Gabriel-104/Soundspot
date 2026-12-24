@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useCallback } from 'react';
 import { View, Text, Alert, StyleSheet } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import Button from '../../src/components/Button';
 import EmptyState from '../../src/components/EmptyState';
@@ -11,8 +12,11 @@ export default function SongDetails() {
   const { id } = useLocalSearchParams();
   const { songs, deleteSong, toggleFavorite } = useApp();
   const router = useRouter();
-  const [playing, setPlaying] = useState(false); // simulated playback
   const song = songs.find((x) => x.id === id);
+  const player = useAudioPlayer(song?.audioAsset ?? null);
+  const status = useAudioPlayerStatus(player);
+  useFocusEffect(useCallback(() => () => player.pause(), [player]));
+
   if (!song) return <EmptyState icon="alert-circle-outline" title="Song not found" message="It may have been deleted." />;
 
   const confirmDelete = () =>
@@ -34,11 +38,17 @@ export default function SongDetails() {
       <View style={s.art}><Ionicons name="musical-notes" size={80} color="#fff" /></View>
       <Text style={s.title}>{song.title}</Text>
       <Text style={s.sub}>{song.artist}</Text>
-      <Text style={s.meta}>{song.album || 'Single'} · {song.genre} · {song.year}</Text>
-      <Button title={playing ? '⏸  Pause' : '▶  Play'} onPress={() => setPlaying(!playing)} />
+      <Text style={s.meta}>{song.album || 'Single'} · {song.genre} · {song.year || (song.isLocalTrack ? 'Local file' : '')}</Text>
+      {song.audioAsset
+        ? <Button title={!status.isLoaded ? 'Loading...' : (status.playing ? 'Pause' : 'Play')} disabled={!status.isLoaded} onPress={() => status.playing ? player.pause() : player.play()} />
+        : <Text style={s.meta}>No audio file is attached to this song.</Text>}
       <Button title={song.favorite ? 'Remove from Favorites' : 'Add to Favorites'} variant="ghost" onPress={() => toggleFavorite(song.id)} />
-      <Button title="Edit" variant="ghost" onPress={() => router.push({ pathname: '/song/form', params: { id: song.id } })} />
-      <Button title="Delete" variant="danger" onPress={confirmDelete} />
+      {!song.isLocalTrack && (
+        <>
+          <Button title="Edit" variant="ghost" onPress={() => router.push({ pathname: '/song/form', params: { id: song.id } })} />
+          <Button title="Delete" variant="danger" onPress={confirmDelete} />
+        </>
+      )}
     </View>
   );
 }

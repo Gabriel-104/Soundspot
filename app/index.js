@@ -13,7 +13,7 @@ export default function Welcome() {
     <View style={s.wrap}>
       <Ionicons name="headset" size={88} color={colors.accent} />
       <Text style={s.title}>SoundSpot</Text>
-      <Text style={s.tag}>Your music library, plus instant song identification.</Text>
+      <Text style={s.tag}>Your music library, with playable local tracks.</Text>
       <View style={{ width: '100%', marginTop: 32 }}><Button title="Get Started" onPress={() => router.push('/login')} /></View>
     </View>
   );
