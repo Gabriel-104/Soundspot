@@ -10,7 +10,7 @@ import { colors } from '../../src/theme';
 
 export default function SongDetails() {
   const { id } = useLocalSearchParams();
-  const { songs, deleteSong, toggleFavorite } = useApp();
+  const { songs, deleteSong, toggleFavorite, user } = useApp();
   const router = useRouter();
   const song = songs.find((x) => x.id === id);
   const player = useAudioPlayer(song?.audioAsset ?? null);
@@ -42,8 +42,11 @@ export default function SongDetails() {
       {song.audioAsset
         ? <Button title={!status.isLoaded ? 'Loading...' : (status.playing ? 'Pause' : 'Play')} disabled={!status.isLoaded} onPress={() => status.playing ? player.pause() : player.play()} />
         : <Text style={s.meta}>No audio file is attached to this song.</Text>}
-      <Button title={song.favorite ? 'Remove from Favorites' : 'Add to Favorites'} variant="ghost" onPress={() => toggleFavorite(song.id)} />
-      {!song.isLocalTrack && (
+      {user && <Button title={song.favorite ? 'Remove from Favorites' : 'Add to Favorites'} variant="ghost" onPress={() => toggleFavorite(song.id)} />}
+      {user && song.isCloudTrack && song.path.split('/')[0] === user.id && (
+        <Button title="Edit Details" variant="ghost" onPress={() => router.push({ pathname: '/song/form', params: { id: song.id } })} />
+      )}
+      {user && !song.isLocalTrack && !song.isCloudTrack && (
         <>
           <Button title="Edit" variant="ghost" onPress={() => router.push({ pathname: '/song/form', params: { id: song.id } })} />
           <Button title="Delete" variant="danger" onPress={confirmDelete} />

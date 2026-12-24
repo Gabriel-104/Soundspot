@@ -6,9 +6,9 @@ import { useApp } from '../src/context/AppContext';
 import { colors } from '../src/theme';
 
 export default function Welcome() {
-  const { user } = useApp();
+  const { user, isGuest } = useApp();
   const router = useRouter();
-  if (user) return <Redirect href="/(tabs)/library" />; // already logged in
+  if (user || isGuest) return <Redirect href="/(tabs)/library" />;
   return (
     <View style={s.wrap}>
       <Ionicons name="headset" size={88} color={colors.accent} />

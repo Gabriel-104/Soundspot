@@ -2,7 +2,7 @@ import { Pressable, View, Text, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../theme';
 // Props: song (data), onPress (open details), onToggleFavorite (callbacks live in the parent screen)
-export default function SongCard({ song, onPress, onToggleFavorite }) {
+export default function SongCard({ song, onPress, onToggleFavorite, canFavorite = true }) {
   return (
     <Pressable style={s.card} onPress={() => onPress(song)}>
       <View style={s.art}><Ionicons name="musical-note" size={22} color="#fff" /></View>
@@ -10,9 +10,11 @@ export default function SongCard({ song, onPress, onToggleFavorite }) {
         <Text style={s.title} numberOfLines={1}>{song.title}</Text>
         <Text style={s.sub} numberOfLines={1}>{song.artist} · {song.genre}</Text>
       </View>
-      <Pressable onPress={() => onToggleFavorite(song.id)} hitSlop={10}>
-        <Ionicons name={song.favorite ? 'heart' : 'heart-outline'} size={22} color={song.favorite ? colors.danger : colors.muted} />
-      </Pressable>
+      {canFavorite && (
+        <Pressable onPress={() => onToggleFavorite(song.id)} hitSlop={10}>
+          <Ionicons name={song.favorite ? 'heart' : 'heart-outline'} size={22} color={song.favorite ? colors.danger : colors.muted} />
+        </Pressable>
+      )}
     </Pressable>
   );
 }

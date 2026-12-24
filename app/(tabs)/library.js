@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { View, Text, TextInput, FlatList, ScrollView, Pressable, StyleSheet } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import SongCard from '../../src/components/SongCard';
 import EmptyState from '../../src/components/EmptyState';
@@ -8,18 +8,28 @@ import { useApp } from '../../src/context/AppContext';
 import { GENRES } from '../../src/data/mockData';
 import { colors } from '../../src/theme';
 
-const FILTERS = ['All', 'Favorites', ...GENRES];
+const FILTERS = ['All', 'Favorites', ...GENRES, 'Cloud'];
 
 export default function Library() {
-  const { songs, toggleFavorite } = useApp();
+  const { songs, toggleFavorite, user, isGuest, refreshCloudSongs, setError } = useApp();
   const router = useRouter();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('All');
 
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    refreshCloudSongs().catch((error) => {
+      if (active) setError(`Could not refresh shared songs: ${error.message}`);
+    });
+    return () => { active = false; };
+  }, [refreshCloudSongs, setError]));
+
+  const activeFilter = isGuest && filter === 'Favorites' ? 'All' : filter;
+  const filters = isGuest ? FILTERS.filter((item) => item !== 'Favorites') : FILTERS;
   const visible = songs.filter((s) => {
     const q = query.trim().toLowerCase();
     const matchesQuery = !q || s.title.toLowerCase().includes(q) || s.artist.toLowerCase().includes(q);
-    const matchesFilter = filter === 'All' || (filter === 'Favorites' ? s.favorite : s.genre === filter);
+    const matchesFilter = activeFilter === 'All' || (activeFilter === 'Favorites' ? s.favorite : s.genre === activeFilter);
     return matchesQuery && matchesFilter;
   });
 
@@ -28,8 +38,8 @@ export default function Library() {
       <TextInput style={s.search} placeholder="Search title or artist" placeholderTextColor={colors.muted} value={query} onChangeText={setQuery} />
       <View style={{ height: 44 }}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          {FILTERS.map((f) => (
-            <Pressable key={f} onPress={() => setFilter(f)} style={[s.chip, filter === f && s.chipOn]}>
+          {filters.map((f) => (
+            <Pressable key={f} onPress={() => setFilter(f)} style={[s.chip, activeFilter === f && s.chipOn]}>
               <Text style={{ color: '#fff' }}>{f}</Text>
             </Pressable>
           ))}
@@ -38,13 +48,15 @@ export default function Library() {
       <FlatList
         data={visible}
         keyExtractor={(i) => i.id}
-        renderItem={({ item }) => <SongCard song={item} onPress={(song) => router.push(`/song/${song.id}`)} onToggleFavorite={toggleFavorite} />}
+        renderItem={({ item }) => <SongCard song={item} onPress={(song) => router.push(`/song/${song.id}`)} onToggleFavorite={toggleFavorite} canFavorite={Boolean(user)} />}
         ListEmptyComponent={songs.length === 0
-          ? <EmptyState title="Your library is empty" message="Tap + to add a song or identify one." />
+          ? <EmptyState title="Your library is empty" message="Add songs with details from Add Song or browse local tracks." />
           : <EmptyState icon="search" title="No results" message="Try a different search or filter." />}
         contentContainerStyle={{ paddingBottom: 90 }}
       />
-      <Pressable style={s.fab} onPress={() => router.push('/song/form')}><Ionicons name="add" size={30} color="#fff" /></Pressable>
+      {user
+        ? <Pressable style={s.fab} onPress={() => router.push('/song/form')}><Ionicons name="add" size={30} color="#fff" /></Pressable>
+        : <Text style={s.guestNote}>Listening as a guest. Sign in to manage your library and favorites.</Text>}
     </View>
   );
 }
@@ -54,4 +66,5 @@ const s = StyleSheet.create({
   chip: { paddingHorizontal: 14, height: 36, justifyContent: 'center', borderRadius: 18, backgroundColor: colors.card, marginRight: 8 },
   chipOn: { backgroundColor: colors.accent },
   fab: { position: 'absolute', right: 20, bottom: 24, width: 58, height: 58, borderRadius: 29, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
+  guestNote: { color: colors.muted, paddingVertical: 12, textAlign: 'center' },
 });

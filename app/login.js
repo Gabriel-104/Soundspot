@@ -5,9 +5,11 @@ import FormInput from '../src/components/FormInput';
 import Button from '../src/components/Button';
 import { loginSchema, getErrors } from '../src/schemas';
 import { supabase } from '../src/lib/supabase';
+import { useApp } from '../src/context/AppContext';
 import { colors } from '../src/theme';
 
 export default function Login() {
+  const { continueAsGuest } = useApp();
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -48,6 +50,10 @@ export default function Login() {
       {loginError ? <Text style={s.err}>{loginError}</Text> : null}
       <Button title={loading ? 'Please wait...' : 'Log In'} onPress={handleLogin} disabled={loading} />
       <Button title="Create Account" variant="ghost" onPress={handleSignUp} disabled={loading} />
+      <Button title="Continue as Anonymous" variant="ghost" onPress={() => {
+        continueAsGuest();
+        router.replace('/(tabs)/library');
+      }} disabled={loading} />
     </View>
   );
 }
