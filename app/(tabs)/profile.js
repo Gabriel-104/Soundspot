@@ -3,12 +3,18 @@ import { useRouter } from 'expo-router';
 import Button from '../../src/components/Button';
 import EmptyState from '../../src/components/EmptyState';
 import { useApp } from '../../src/context/AppContext';
+import { supabase } from '../../src/lib/supabase';
 import { colors } from '../../src/theme';
 
 export default function Profile() {
   const { user, setUser, history, songs } = useApp();
   const router = useRouter();
-  const handleLogout = () => { setUser(null); router.replace('/login'); };
+
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+    setUser(null);
+    router.replace('/login');
+  };
   return (
     <View style={s.wrap}>
       <Text style={s.name}>{user?.name}</Text>

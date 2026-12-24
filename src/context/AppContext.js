@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { LOCAL_SONGS } from '../data/localSongs';
+import { supabase } from '../lib/supabase';
 
 const KEY = 'soundspot:v1';
 const LEGACY_MOCK_SONG_IDS = new Set(['1', '2', '3', '4', '5', '6']);
@@ -29,7 +30,6 @@ export function AppProvider({ children }) {
           }
           setSongs(data.songs.filter((song) => !LEGACY_MOCK_SONG_IDS.has(song.id)));
           setHistory(data.history);
-          setUser(data.user ?? null);
           setLocalFavorites(Array.isArray(data.localFavorites) ? data.localFavorites : []);
         } else {
           setSongs([]);
@@ -39,6 +39,35 @@ export function AppProvider({ children }) {
         setError('Could not load your saved data. Your existing library was not changed.');
       } finally { setLoading(false); }
     })();
+  }, []);
+
+  useEffect(() => {
+    let mounted = true;
+
+    supabase.auth.getSession().then(({ data }) => {
+      if (!mounted) return;
+      const sessionUser = data.session?.user;
+      setUser(sessionUser ? {
+        id: sessionUser.id,
+        name: sessionUser.user_metadata?.name || sessionUser.email?.split('@')[0] || 'Listener',
+        email: sessionUser.email,
+      } : null);
+    });
+
+    const { data: authSubscription } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!mounted) return;
+      const sessionUser = session?.user;
+      setUser(sessionUser ? {
+        id: sessionUser.id,
+        name: sessionUser.user_metadata?.name || sessionUser.email?.split('@')[0] || 'Listener',
+        email: sessionUser.email,
+      } : null);
+    });
+
+    return () => {
+      mounted = false;
+      authSubscription.subscription.unsubscribe();
+    };
   }, []);
 
   // Queue writes so rapid edits cannot finish out of order.
